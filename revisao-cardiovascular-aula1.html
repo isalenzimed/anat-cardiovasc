@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Revisão Interativa — Sistema Cardiovascular | Aula 1</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0a0a0a; --bg3:#171717; --card:#131313; --border:#252525;
+  --red:#b83232; --red-l:#e74c3c; --red-glow:rgba(184,50,50,.28);
+  --gold:#f5c518; --gold-glow:rgba(245,197,24,.3);
+  --silver:#b0b8c1; --bronze:#cd7f32;
+  --green:#27ae60; --green-d:#1a7a4a;
+  --text:#f0f0f0; --muted:#777;
+  --title:'Bebas Neue',sans-serif; --body:'DM Sans',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--body);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background:
+  radial-gradient(ellipse 55% 45% at 10% 15%,rgba(184,50,50,.07) 0%,transparent 60%),
+  radial-gradient(ellipse 50% 50% at 90% 85%,rgba(184,50,50,.05) 0%,transparent 60%);
+  pointer-events:none;z-index:0}
+
+.ecg-bar{position:fixed;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,var(--red-l),transparent);background-size:200% 100%;animation:sweep 2.8s linear infinite;z-index:200}
+@keyframes sweep{from{background-position:-100% 0}to{background-position:200% 0}}
+
+.screen{display:none;position:relative;z-index:1;min-height:100vh;flex-direction:column;align-items:center;justify-content:center;padding:40px 20px}
+.screen.active{display:flex}
+
+/* shared */
+.chip{display:inline-block;background:var(--red);color:#fff;font-size:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase;padding:5px 14px;border-radius:3px;margin-bottom:18px}
+.big-title{font-family:var(--title);font-size:clamp(44px,9vw,88px);line-height:.92;letter-spacing:2px;color:#fff;margin-bottom:10px}
+.big-title em{color:var(--red-l);font-style:normal}
+.sub{font-size:15px;color:var(--muted);font-weight:300;letter-spacing:.4px;margin-bottom:36px}
+.btn{border:none;border-radius:5px;font-family:var(--title);letter-spacing:2px;cursor:pointer;transition:all .18s}
+.btn-red{background:var(--red);color:#fff;font-size:21px;padding:15px 52px}
+.btn-red:hover{background:var(--red-l);transform:translateY(-2px);box-shadow:0 8px 28px var(--red-glow)}
+.btn-outline{background:transparent;border:1.5px solid var(--border);color:var(--text);font-size:17px;padding:12px 36px}
+.btn-outline:hover{border-color:var(--red);color:var(--red-l)}
+.btn-gold{background:var(--gold);color:#1a1200;font-size:22px;padding:16px 56px}
+.btn-gold:hover{background:#ffd740;transform:translateY(-2px);box-shadow:0 8px 32px var(--gold-glow)}
+
+/* ── INTRO ── */
+.heart-svg{width:88px;height:88px;margin-bottom:26px;animation:hb 1.3s ease-in-out infinite}
+@keyframes hb{0%,100%{transform:scale(1)}14%{transform:scale(1.13)}28%{transform:scale(1)}42%{transform:scale(1.08)}56%{transform:scale(1)}}
+.stat-row{display:flex;gap:24px;margin-bottom:44px;justify-content:center;flex-wrap:wrap}
+.stat-box{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:15px 26px;text-align:center}
+.stat-box .n{display:block;font-family:var(--title);font-size:36px;color:var(--red-l);line-height:1}
+.stat-box .l{font-size:10px;text-transform:uppercase;letter-spacing:2px;color:var(--muted)}
+
+/* ── NAME ENTRY ── */
+#screen-name{gap:0;text-align:center}
+.name-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:44px 48px;width:100%;max-width:480px;animation:up .35s ease}
+@keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.name-card h2{font-family:var(--title);font-size:28px;margin-bottom:6px;color:var(--red-l)}
+.name-card p{font-size:14px;color:var(--muted);margin-bottom:28px}
+.name-input{width:100%;background:var(--bg3);border:1.5px solid var(--border);border-radius:7px;color:#fff;font-family:var(--body);font-size:18px;font-weight:500;padding:14px 18px;text-align:center;outline:none;transition:border-color .2s;margin-bottom:22px}
+.name-input:focus{border-color:var(--red-l)}
+.name-input::placeholder{color:var(--muted);font-weight:300}
+.players-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:14px;min-height:34px}
+.player-chip{background:var(--bg3);border:1px solid var(--border);border-radius:999px;padding:5px 14px;font-size:12px;color:var(--text);display:flex;align-items:center;gap:6px}
+.player-chip .dot{width:7px;height:7px;background:var(--green);border-radius:50%}
+.counter-label{font-size:12px;color:var(--muted);margin-bottom:12px}
+
+/* ── QUIZ ── */
+#screen-quiz{justify-content:flex-start;padding:24px 16px 60px}
+.q-header{width:100%;max-width:760px;display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;flex-wrap:wrap;gap:12px}
+.q-counter{font-family:var(--title);font-size:30px;color:var(--red-l)}
+.q-counter span{color:var(--muted);font-size:18px}
+.player-badge{background:var(--card);border:1px solid var(--border);border-radius:999px;padding:6px 18px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+.player-badge .dot{width:8px;height:8px;background:var(--red-l);border-radius:50%;animation:blink 1.4s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.progress-wrap{width:100%;max-width:760px;height:4px;background:var(--bg3);border-radius:99px;margin-bottom:28px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--red),var(--red-l));border-radius:99px;transition:width .45s cubic-bezier(.4,0,.2,1)}
+.q-card{width:100%;max-width:760px;background:var(--card);border:1px solid var(--border);border-radius:13px;padding:34px 34px 26px;animation:up .32s cubic-bezier(.4,0,.2,1)}
+.q-cat{font-size:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--red);margin-bottom:13px}
+.q-text{font-size:clamp(16px,2.4vw,20px);font-weight:500;line-height:1.48;color:#fff;margin-bottom:28px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+@media(max-width:560px){.opts{grid-template-columns:1fr}.q-card{padding:22px 18px}}
+.opt{background:var(--bg3);border:1.5px solid var(--border);border-radius:8px;padding:13px 16px;text-align:left;color:var(--text);font-family:var(--body);font-size:14px;font-weight:400;line-height:1.4;cursor:pointer;transition:border-color .18s,background .18s,transform .14s}
+.opt:hover:not(:disabled){border-color:var(--red);background:rgba(184,50,50,.09);transform:translateY(-1px)}
+.opt:disabled{cursor:default}
+.opt .ltr{display:inline-block;width:21px;height:21px;border-radius:4px;background:var(--border);text-align:center;line-height:21px;font-size:11px;font-weight:700;margin-right:9px}
+.opt.correct{border-color:var(--green)!important;background:rgba(39,174,96,.11)!important;color:#7df5ad}
+.opt.correct .ltr{background:var(--green-d)}
+.opt.wrong{border-color:var(--red-l)!important;background:rgba(231,76,60,.11)!important;color:#ffa0a0}
+.opt.wrong .ltr{background:var(--red)}
+.feedback{display:none;margin-top:18px;border-radius:8px;padding:14px 18px;font-size:13.5px;line-height:1.55;animation:fadein .22s ease}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.feedback.show{display:block}
+.feedback.ok{background:rgba(39,174,96,.1);border:1px solid rgba(39,174,96,.28);color:#7df5ad}
+.feedback.bad{background:rgba(231,76,60,.1);border:1px solid rgba(231,76,60,.28);color:#ffa0a0}
+.feedback strong{display:block;font-size:14.5px;margin-bottom:4px}
+.btn-next{display:none;margin:20px auto 0;background:transparent;border:1.5px solid var(--red);color:var(--red-l);border-radius:4px;font-family:var(--title);font-size:17px;letter-spacing:2px;padding:11px 38px;cursor:pointer;transition:background .18s,color .18s}
+.btn-next.show{display:block}
+.btn-next:hover{background:var(--red);color:#fff}
+
+/* ── INDIVIDUAL RESULT ── */
+#screen-iresult{text-align:center;gap:0}
+.result-ring{position:relative;width:150px;height:150px;margin:0 auto 28px}
+.result-ring svg{transform:rotate(-90deg)}
+.ring-bg{fill:none;stroke:var(--bg3);stroke-width:10}
+.ring-fill{fill:none;stroke:var(--red-l);stroke-width:10;stroke-linecap:round;stroke-dasharray:408;stroke-dashoffset:408;transition:stroke-dashoffset 1.4s cubic-bezier(.4,0,.2,1)}
+.ring-pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--title);font-size:40px;color:#fff}
+.i-title{font-family:var(--title);font-size:clamp(30px,5.5vw,52px);margin-bottom:8px}
+.i-sub{font-size:14px;color:var(--muted);margin-bottom:32px;max-width:420px}
+.btn-row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+
+/* ── RANKING ── */
+#screen-ranking{justify-content:flex-start;padding:36px 20px 60px;text-align:center}
+.ranking-title{font-family:var(--title);font-size:clamp(44px,9vw,82px);line-height:.9;letter-spacing:3px;color:#fff;margin-bottom:6px}
+.ranking-title em{color:var(--gold)}
+.prize-banner{background:linear-gradient(135deg,rgba(245,197,24,.12),rgba(245,197,24,.04));border:1px solid rgba(245,197,24,.3);border-radius:10px;padding:16px 28px;display:inline-flex;align-items:center;gap:14px;margin:28px 0 32px;font-size:15px;font-weight:500;color:var(--gold);flex-wrap:wrap;justify-content:center;max-width:520px}
+.prize-banner .ico{font-size:32px}
+
+/* Podium */
+.podium-wrap{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin-bottom:36px;max-width:560px;width:100%}
+.podium-col{display:flex;flex-direction:column;align-items:center;flex:1;animation:up .45s both}
+.podium-col:nth-child(1){animation-delay:.1s}
+.podium-col:nth-child(2){animation-delay:0s}
+.podium-col:nth-child(3){animation-delay:.2s}
+.podium-avatar{border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--title);border:3px solid transparent;margin-bottom:8px;width:52px;height:52px;font-size:22px}
+.podium-col:nth-child(1) .podium-avatar{border-color:var(--silver);background:rgba(176,184,193,.12);color:var(--silver)}
+.podium-col:nth-child(2) .podium-avatar{border-color:var(--gold);background:rgba(245,197,24,.15);color:var(--gold);width:66px;height:66px;font-size:28px}
+.podium-col:nth-child(3) .podium-avatar{border-color:var(--bronze);background:rgba(205,127,50,.12);color:var(--bronze)}
+.podium-name{font-size:12px;font-weight:600;margin-bottom:5px;max-width:90px;word-break:break-word;line-height:1.3}
+.podium-pts{font-family:var(--title);font-size:15px;margin-bottom:6px}
+.podium-col:nth-child(2) .podium-pts{font-size:20px;color:var(--gold)}
+.podium-block{border-radius:6px 6px 0 0;width:100%;display:flex;align-items:center;justify-content:center;font-size:24px}
+.podium-col:nth-child(1) .podium-block{height:88px;background:linear-gradient(180deg,rgba(176,184,193,.18),rgba(176,184,193,.06))}
+.podium-col:nth-child(2) .podium-block{height:140px;background:linear-gradient(180deg,rgba(245,197,24,.22),rgba(245,197,24,.06))}
+.podium-col:nth-child(3) .podium-block{height:62px;background:linear-gradient(180deg,rgba(205,127,50,.18),rgba(205,127,50,.06))}
+
+/* Full leaderboard */
+.lb-wrap{width:100%;max-width:540px;margin-bottom:36px}
+.lb-row{display:flex;align-items:center;gap:12px;padding:13px 16px;border-radius:8px;margin-bottom:6px;background:var(--card);border:1px solid var(--border);transition:border-color .2s}
+.lb-row:first-child{border-color:rgba(245,197,24,.35);background:rgba(245,197,24,.05)}
+.lb-row:nth-child(2){border-color:rgba(176,184,193,.25)}
+.lb-row:nth-child(3){border-color:rgba(205,127,50,.25)}
+.lb-pos{font-family:var(--title);font-size:22px;color:var(--muted);width:32px;flex-shrink:0;text-align:center}
+.lb-name-wrap{flex:1;min-width:0}
+.lb-name{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lb-bar-wrap{height:4px;background:var(--bg3);border-radius:2px;margin-top:6px;overflow:hidden}
+.lb-bar{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--red),var(--red-l));transition:width 1s cubic-bezier(.4,0,.2,1)}
+.lb-stats{text-align:right;flex-shrink:0}
+.lb-pts-big{font-family:var(--title);font-size:22px;display:block}
+.lb-pct-sm{font-size:11px;color:var(--muted)}
+.lb-row:first-child .lb-pts-big{color:var(--gold)}
+
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:300}
+</style>
+</head>
+<body>
+
+<div class="ecg-bar"></div>
+<canvas id="confetti"></canvas>
+
+<!-- ══════ INTRO ══════ -->
+<section id="screen-intro" class="screen active">
+  <svg class="heart-svg" viewBox="0 0 100 80" fill="none">
+    <path d="M50 70C50 70 10 45 10 25C10 15 18 8 28 8C36 8 43 13 50 20C57 13 64 8 72 8C82 8 90 15 90 25C90 45 50 70 50 70Z" fill="#b83232" opacity=".9"/>
+    <polyline points="0,40 20,40 28,20 36,58 44,30 52,45 60,40 80,40 100,40" stroke="#ff7070" stroke-width="2.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+  </svg>
+  <div class="chip">Prof. Isabella Lenzi &nbsp;·&nbsp; Aula 1 de 4</div>
+  <h1 class="big-title">REVISÃO<br><em>INTERATIVA</em></h1>
+  <p class="sub">Sistema Cardiovascular — Anatomia Geral e Coração</p>
+  <div class="stat-row">
+    <div class="stat-box"><span class="n">22</span><span class="l">Questões</span></div>
+    <div class="stat-box"><span class="n">10</span><span class="l">pts / acerto</span></div>
+    <div class="stat-box"><span class="n">🍫</span><span class="l">Prêmio</span></div>
+  </div>
+  <button class="btn btn-red" onclick="goToName()">▶ INICIAR</button>
+</section>
+
+<!-- ══════ NAME ENTRY ══════ -->
+<section id="screen-name" class="screen">
+  <div class="name-card">
+    <div class="chip" id="name-chip">PARTICIPANTE 1 / 12</div>
+    <h2>Qual é o seu nome?</h2>
+    <p>Digite e pressione <strong>Enter</strong> ou clique em Jogar</p>
+    <input class="name-input" id="name-input" type="text" maxlength="22"
+           placeholder="Seu nome aqui…" autocomplete="off"
+           onkeydown="if(event.key==='Enter')startPlayer()">
+    <button class="btn btn-red" style="width:100%;font-size:19px;padding:14px" onclick="startPlayer()">JOGAR →</button>
+    <div style="margin-top:22px">
+      <div class="counter-label" id="counter-label">Ninguém jogou ainda</div>
+      <div class="players-chips" id="players-chips"></div>
+    </div>
+    <div id="rank-btn-wrap" style="display:none;margin-top:12px">
+      <button class="btn btn-outline" style="font-size:13px;padding:9px 26px" onclick="showRanking()">
+        📊 Ver ranking parcial
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- ══════ QUIZ ══════ -->
+<section id="screen-quiz" class="screen">
+  <div class="q-header">
+    <div class="q-counter">Q <span id="q-num">1</span><span> / 22</span></div>
+    <div class="player-badge"><span class="dot"></span><span id="badge-name">—</span>&nbsp;·&nbsp;+<strong id="score-live">0</strong> pts</div>
+  </div>
+  <div class="progress-wrap"><div class="progress-fill" id="prog" style="width:0%"></div></div>
+  <div class="q-card" id="q-card">
+    <div class="q-cat" id="q-cat"></div>
+    <div class="q-text" id="q-text"></div>
+    <div class="opts" id="opts"></div>
+    <div class="feedback" id="fb"><strong id="fb-title"></strong><span id="fb-text"></span></div>
+  </div>
+  <button class="btn-next" id="btn-next" onclick="nextQ()">PRÓXIMA →</button>
+</section>
+
+<!-- ══════ INDIVIDUAL RESULT ══════ -->
+<section id="screen-iresult" class="screen">
+  <div class="result-ring">
+    <svg viewBox="0 0 150 150" width="150" height="150">
+      <circle class="ring-bg" cx="75" cy="75" r="65"/>
+      <circle class="ring-fill" id="i-ring" cx="75" cy="75" r="65"/>
+    </svg>
+    <div class="ring-pct" id="i-pct">0%</div>
+  </div>
+  <div class="chip" id="i-chip">Resultado</div>
+  <h2 class="i-title" id="i-title">—</h2>
+  <p class="i-sub" id="i-sub">—</p>
+  <div class="btn-row">
+    <button class="btn btn-outline" id="btn-np" onclick="goToName()">PRÓXIMO ALUNO →</button>
+    <button class="btn btn-gold" id="btn-rank" style="display:none" onclick="showRanking()">🏆 VER RANKING</button>
+  </div>
+</section>
+
+<!-- ══════ RANKING ══════ -->
+<section id="screen-ranking" class="screen">
+  <div class="chip">🏆 PLACAR FINAL — TURMA</div>
+  <h1 class="ranking-title">RANKING<br><em>FINAL</em></h1>
+  <div class="prize-banner">
+    <span class="ico">🍫</span>
+    <span>Parabéns, <strong id="winner-name">—</strong>!<br>
+    Você ganhou o chocolate Cacau Show!</span>
+  </div>
+  <div class="podium-wrap" id="podium"></div>
+  <div class="lb-wrap" id="lb-wrap"></div>
+  <button class="btn btn-outline" onclick="fullReset()">↺ NOVO JOGO</button>
+</section>
+
+<script>
+/* ══ DATA ══ */
+const ALL_Q=[
+  {cat:"Organização Geral",text:"Quais são os quatro componentes principais do sistema cardiovascular?",opts:["Coração, artérias, veias e capilares","Coração, pulmões, artérias e veias","Átrios, ventrículos, artérias e linfáticos","Miocárdio, pericárdio, veias e capilares"],c:0,exp:"O sistema cardiovascular é composto pelo coração (bomba central), artérias (condução), veias (retorno) e capilares (troca com tecidos)."},
+  {cat:"Circulação",text:"O coração funciona como bomba dupla. Qual lado bombeia sangue desoxigenado para os pulmões?",opts:["Lado esquerdo — circulação sistêmica","Lado direito — circulação pulmonar","Lado esquerdo — circulação pulmonar","Lado direito — circulação sistêmica"],c:1,exp:"O lado direito impulsiona sangue venoso ao tronco pulmonar (circulação menor/pulmonar). O esquerdo bombeia sangue oxigenado para a aorta (circulação maior/sistêmica)."},
+  {cat:"Topografia",text:"Em qual compartimento do mediastino o coração está localizado?",opts:["Mediastino superior","Mediastino anterior","Mediastino médio","Mediastino posterior"],c:2,exp:"O coração situa-se no mediastino médio, entre os dois pulmões, posterior ao esterno (T5–T8) e superior ao diafragma."},
+  {cat:"Topografia",text:"O ápice cardíaco projeta-se em qual região — ponto de ausculta do ictus cordis?",opts:["4º espaço intercostal direito, paraesternal","3º espaço intercostal esquerdo, axilar","5º espaço intercostal esquerdo, hemiclavicular","6º espaço intercostal esquerdo, axilar anterior"],c:2,exp:"O ápice projeta-se no 5º espaço intercostal esquerdo, na linha hemiclavicular — ponto clássico de palpação do choque de ponta (ictus cordis)."},
+  {cat:"Topografia",text:"Qual proporção do coração encontra-se à ESQUERDA da linha mediana do corpo?",opts:["1/3 à esquerda","1/2 à esquerda","2/3 à esquerda","É totalmente centralizado"],c:2,exp:"Aproximadamente 2/3 da massa cardíaca projeta-se à esquerda da linha mediana, justificando a localização do ictus cordis."},
+  {cat:"Morfologia Externa",text:"A BASE do coração é formada predominantemente por qual estrutura?",opts:["Pelos dois ventrículos","Pelos átrios — entrada e saída dos grandes vasos","Pelo ventrículo esquerdo exclusivamente","Pelo pericárdio fibroso"],c:1,exp:"A base é a face posterior-superior, formada pelos átrios. É o ponto de entrada e saída dos grandes vasos (aorta, pulmonar, cavas, veias pulmonares)."},
+  {cat:"Morfologia Externa",text:"Qual câmara forma predominantemente a FACE ESTERNOCOSTAL (anterior) do coração?",opts:["Átrio esquerdo","Ventrículo esquerdo","Ventrículo direito","Átrio direito"],c:2,exp:"O ventrículo direito (VD) é a câmara mais anterior, formando a face esternocostal. Em traumas torácicos anteriores o VD é mais vulnerável."},
+  {cat:"Morfologia Externa",text:"O sulco coronário (atrioventricular) separa externamente quais estruturas?",opts:["Os dois ventrículos","Átrios dos ventrículos — e contém coronárias e seio coronário","Pericárdio fibroso do miocárdio","O ventrículo direito do átrio direito apenas"],c:1,exp:"O sulco coronário circunda o coração separando átrios de ventrículos. Aloja as artérias coronárias e o seio coronário venoso."},
+  {cat:"Câmaras Cardíacas",text:"O átrio direito recebe sangue de quais estruturas?",opts:["Veias pulmonares direita e esquerda","Veias cavas superior e inferior, e seio coronário","Tronco pulmonar e veias brônquicas","Aorta ascendente e arco aórtico"],c:1,exp:"O AD recebe o retorno venoso sistêmico pelas veias cavas superior e inferior, e o sangue do próprio miocárdio pelo seio coronário."},
+  {cat:"Câmaras Cardíacas",text:"A fossa oval é remanescente de qual estrutura fetal?",opts:["Canal arterial (ducto arterioso)","Ducto venoso","Forame oval fetal","Forame de Monro"],c:2,exp:"A fossa oval é uma depressão no septo interatrial — resquício do forame oval fetal. Seu fechamento incompleto origina a CIA."},
+  {cat:"Câmaras Cardíacas",text:"Por que o VENTRÍCULO ESQUERDO tem parede mais espessa que o direito?",opts:["Porque recebe mais sangue por unidade de tempo","Porque bombeia contra a resistência sistêmica (~120 mmHg), exigindo maior massa muscular","Porque é filogeneticamente mais antigo","Porque possui mais válvulas de sustentação"],c:1,exp:"O VE vence ~120 mmHg de pressão sistêmica, exigindo parede de 8–12 mm. O VD bombeia para pulmões (~25 mmHg) com parede de apenas 3–5 mm."},
+  {cat:"Câmaras Cardíacas",text:"A comunicação interventricular (CIV) ocorre mais frequentemente em qual porção do septo?",opts:["Porção muscular inferior","Porção membranosa (superior)","Porção apical","Crista supraventricular"],c:1,exp:"A CIV ocorre principalmente na porção membranosa (menor e superior). É a cardiopatia congênita isolada mais frequente — gera shunt VE→VD e sobrecarga pulmonar."},
+  {cat:"Valvas Cardíacas",text:"Qual valva está entre o átrio direito e o ventrículo direito?",opts:["Valva mitral (bicúspide)","Valva aórtica","Valva pulmonar","Valva tricúspide"],c:3,exp:"A tricúspide (3 folhetos) separa AD de VD. Abre na diástole ventricular e fecha na sístole, impedindo refluxo ao átrio direito."},
+  {cat:"Valvas Cardíacas",text:"As valvas SEMILUNARES (aórtica e pulmonar) abrem em qual fase do ciclo cardíaco?",opts:["Diástole ventricular","Sístole atrial","Sístole ventricular","Período isovolumérico de relaxamento"],c:2,exp:"As semilunares abrem na sístole ventricular, quando a pressão dos ventrículos supera a pressão nas artérias, permitindo a ejeção do sangue."},
+  {cat:"Valvas Cardíacas",text:"Qual é a única valva cardíaca com APENAS 2 folhetos (cúspides)?",opts:["Tricúspide","Mitral (bicúspide)","Pulmonar","Aórtica"],c:1,exp:"A valva mitral ou bicúspide possui 2 folhetos e situa-se entre AE e VE. Todas as demais possuem 3 cúspides/folhetos."},
+  {cat:"Artérias Coronárias",text:"A artéria DESCENDENTE ANTERIOR (DA) irriga principalmente quais territórios?",opts:["Parede inferior do VD e nó AV","Parede anterior do VE, 2/3 anteriores do septo e ápice","Nó sinoatrial (60%) e nó AV (80%)","Parede lateral do VE e átrio esquerdo"],c:1,exp:"A DA é o maior ramo da coronária esquerda — irriga a parede anterior do VE, os 2/3 anteriores do septo e o ápice. Sua oclusão causa infarto anterior extenso."},
+  {cat:"Artérias Coronárias",text:"O que define a DOMINÂNCIA CORONÁRIA?",opts:["A coronária que irriga maior volume de miocárdio","A artéria que origina o ramo interventricular posterior (descendente posterior)","A coronária com maior calibre na aorta","A artéria que irriga o nó sinoatrial"],c:1,exp:"Dominância coronária é definida pela artéria que origina o ramo interventricular posterior. Na dominância direita (~70% da população) esse ramo nasce da coronária direita."},
+  {cat:"Artérias Coronárias",text:"Oclusão da artéria CIRCUNFLEXA (CX) causa isquemia em qual parede?",opts:["Parede anterior — V1 a V4","Parede septal — V1 e V2","Parede lateral do VE — V5, V6, DI e aVL","Parede inferior — DII, DIII e aVF"],c:2,exp:"A circunflexa irriga a parede lateral do VE e o AE. Sua oclusão causa infarto lateral, com alterações em V5, V6, DI e aVL no ECG."},
+  {cat:"Drenagem Venosa",text:"O SEIO CORONÁRIO drena para qual câmara cardíaca?",opts:["Ventrículo esquerdo","Átrio esquerdo","Átrio direito","Ventrículo direito"],c:2,exp:"O seio coronário é a principal via de drenagem venosa do miocárdio. Localizado no sulco coronário posterior, desemboca diretamente no átrio direito."},
+  {cat:"Pericárdio",text:"No tamponamento cardíaco, qual característica do pericárdio FIBROSO agrava o quadro?",opts:["É altamente distensível, compensando o acúmulo","É inelástico — não se expande, comprimindo as câmaras","Se rompe facilmente, aliviando a pressão","Absorve o excesso de líquido pericárdico"],c:1,exp:"O pericárdio fibroso é espesso e inelástico. O acúmulo de líquido na cavidade pericárdica não encontra espaço — as câmaras são comprimidas e o enchimento ventricular é comprometido."},
+  {cat:"Pericárdio",text:"O EPICÁRDIO corresponde a qual folheto do pericárdio seroso?",opts:["Folheto parietal","Pericárdio fibroso externo","Folheto visceral","Cavidade pericárdica"],c:2,exp:"O pericárdio seroso possui dois folhetos: parietal (fundido ao fibroso) e visceral — o epicárdio — aderido diretamente à superfície externa do miocárdio."},
+  {cat:"Erros Conceituais",text:"Em radiografias frontais (PA), o lado ESQUERDO da imagem corresponde a qual lado do PACIENTE?",opts:["Lado esquerdo do paciente","Lado direito do paciente","Depende da projeção utilizada","É sempre igual ao lado da imagem"],c:1,exp:"Erro clássico! Em imagens PA, lado esquerdo da imagem = lado DIREITO do paciente. Sempre referencie ao paciente, nunca à imagem."},
+  {cat:"Correlação Clínica",text:"A HIPERTROFIA DO VENTRÍCULO ESQUERDO em hipertenso crônico representa:",opts:["Adaptação favorável que protege contra infarto","Sinal de sobrecarga pressórica crônica que aumenta risco de insuficiência cardíaca","Achado normal em adultos acima de 50 anos","Consequência exclusiva de valvopatia aórtica"],c:1,exp:"A HVE é resposta adaptativa à sobrecarga de pressão crônica (HAS). Embora inicialmente compensatória, aumenta progressivamente o risco de IC, arritmias e morte súbita."}
+];
+
+/* ══ STATE ══ */
+let players=[], curName='', curQ=0, curScore=0, curOk=0, curBad=0, answered=false, questions=[];
+const TOTAL=ALL_Q.length, LTR=['A','B','C','D'], MAX=12;
+
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');window.scrollTo(0,0)}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+/* ══ INTRO → NAME ══ */
+function goToName(){
+  const n=players.length;
+  document.getElementById('name-chip').textContent=`PARTICIPANTE ${n+1} / ${MAX}`;
+  document.getElementById('counter-label').textContent=n===0?'Ninguém jogou ainda':`${n} aluno${n>1?'s':''} já jogou${n>1?'m':''}`;
+  document.getElementById('players-chips').innerHTML=players.map(p=>`<div class="player-chip"><span class="dot"></span>${p.name}</div>`).join('');
+  document.getElementById('rank-btn-wrap').style.display=n>0?'block':'none';
+  document.getElementById('name-input').value='';
+  show('screen-name');
+  setTimeout(()=>document.getElementById('name-input').focus(),120);
+}
+
+/* ══ START PLAYER ══ */
+function startPlayer(){
+  const v=document.getElementById('name-input').value.trim();
+  if(!v)return;
+  curName=v; curQ=0; curScore=0; curOk=0; curBad=0;
+  questions=shuffle([...ALL_Q]);
+  show('screen-quiz');
+  renderQ();
+}
+
+/* ══ QUIZ ══ */
+function renderQ(){
+  answered=false;
+  const q=questions[curQ];
+  document.getElementById('q-num').textContent=curQ+1;
+  document.getElementById('score-live').textContent=curScore;
+  document.getElementById('badge-name').textContent=curName;
+  document.getElementById('prog').style.width=((curQ/TOTAL)*100)+'%';
+  document.getElementById('q-cat').textContent=q.cat;
+  document.getElementById('q-text').textContent=q.text;
+  document.getElementById('fb').className='feedback';
+  document.getElementById('btn-next').className='btn-next';
+  const opts=document.getElementById('opts');
+  opts.innerHTML='';
+  const shuffled=shuffle([0,1,2,3]);
+  const correctDisplay=shuffled.indexOf(q.c);
+  shuffled.forEach((origIdx,dispPos)=>{
+    const btn=document.createElement('button');
+    btn.className='opt';
+    btn.innerHTML=`<span class="ltr">${LTR[dispPos]}</span>${q.opts[origIdx]}`;
+    const isOk=(dispPos===correctDisplay);
+    btn.onclick=()=>selectA(isOk,btn,correctDisplay,dispPos);
+    opts.appendChild(btn);
+  });
+  const card=document.getElementById('q-card');
+  card.style.animation='none';card.offsetHeight;card.style.animation='';
+}
+
+function selectA(isOk,btn,correctPos,clickedPos){
+  if(answered)return;
+  answered=true;
+  const btns=document.querySelectorAll('.opt');
+  btns.forEach(b=>b.disabled=true);
+  btns[clickedPos].classList.add(isOk?'correct':'wrong');
+  if(!isOk)btns[correctPos].classList.add('correct');
+  if(isOk){curScore+=10;curOk++;}else curBad++;
+  document.getElementById('score-live').textContent=curScore;
+  const fb=document.getElementById('fb');
+  fb.className='feedback show '+(isOk?'ok':'bad');
+  document.getElementById('fb-title').textContent=isOk?'✓ Correto!':'✗ Revise este conceito';
+  document.getElementById('fb-text').textContent=questions[curQ].exp;
+  document.getElementById('btn-next').className='btn-next show';
+}
+
+function nextQ(){curQ++;if(curQ>=TOTAL)finishPlayer();else renderQ();}
+
+/* ══ INDIVIDUAL RESULT ══ */
+function finishPlayer(){
+  players.push({name:curName,score:curScore,correct:curOk,wrong:curBad});
+  const pct=Math.round((curOk/TOTAL)*100);
+  const circ=2*Math.PI*65;
+  const ring=document.getElementById('i-ring');
+  ring.style.strokeDasharray=circ;
+  ring.style.strokeDashoffset=circ;
+  ring.style.stroke=pct>=76?'#27ae60':pct>=51?'#f39c12':'#e74c3c';
+  document.getElementById('i-pct').textContent=pct+'%';
+  setTimeout(()=>ring.style.strokeDashoffset=circ*(1-curOk/TOTAL),80);
+  let chip,title,sub;
+  if(pct<=50){chip='⚠ Abaixo de 50%';title='Revisar antes de avançar';sub=`${curOk} acertos · ${curBad} erros · ${curScore} pts`;}
+  else if(pct<=75){chip='👍 51–75%';title='Boa base!';sub=`${curOk} acertos · ${curBad} erros · ${curScore} pts`;}
+  else{chip='🏆 Acima de 75%';title='Excelente!';sub=`${curOk} acertos · ${curBad} erros · ${curScore} pts`;}
+  document.getElementById('i-chip').textContent=chip;
+  document.getElementById('i-title').textContent=title;
+  document.getElementById('i-sub').textContent=sub;
+  const isLast=players.length>=MAX;
+  const btnNp=document.getElementById('btn-np');
+  btnNp.textContent=isLast?'📊 VER RANKING FINAL →':'PRÓXIMO ALUNO →';
+  btnNp.onclick=isLast?showRanking:goToName;
+  document.getElementById('btn-rank').style.display=players.length>1?'inline-block':'none';
+  show('screen-iresult');
+}
+
+/* ══ RANKING ══ */
+function showRanking(){
+  const sorted=[...players].sort((a,b)=>b.score-a.score||(b.correct-a.correct));
+  const winner=sorted[0];
+  const maxPts=winner?Math.max(winner.score,1):1;
+  document.getElementById('winner-name').textContent=winner?winner.name:'—';
+
+  /* Podium */
+  const pod=document.getElementById('podium');
+  pod.innerHTML='';
+  const podOrder=[sorted[1],sorted[0],sorted[2]];
+  const heights=[88,140,62];
+  const medals=['🥈','🥇','🥉'];
+  podOrder.forEach((p,i)=>{
+    if(!p)return;
+    const initials=p.name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+    const col=document.createElement('div');
+    col.className='podium-col';
+    col.innerHTML=`<div class="podium-avatar">${initials}</div>
+      <div class="podium-name">${p.name}</div>
+      <div class="podium-pts">${p.score} pts</div>
+      <div class="podium-block" style="height:${heights[i]}px">${medals[i]}</div>`;
+    pod.appendChild(col);
+  });
+
+  /* Full list */
+  const lbw=document.getElementById('lb-wrap');
+  lbw.innerHTML='';
+  sorted.forEach((p,i)=>{
+    const medal=i===0?'🥇':i===1?'🥈':i===2?'🥉':'#'+(i+1);
+    const pct=Math.round((p.correct/TOTAL)*100);
+    const barW=Math.round((p.score/maxPts)*100);
+    const row=document.createElement('div');
+    row.className='lb-row';
+    row.innerHTML=`<div class="lb-pos">${medal}</div>
+      <div class="lb-name-wrap">
+        <div class="lb-name">${p.name}</div>
+        <div class="lb-bar-wrap"><div class="lb-bar" style="width:0%" data-w="${barW}"></div></div>
+      </div>
+      <div class="lb-stats">
+        <span class="lb-pts-big">${p.score}</span>
+        <span class="lb-pct-sm">${p.correct}/${TOTAL} · ${pct}%</span>
+      </div>`;
+    lbw.appendChild(row);
+  });
+
+  show('screen-ranking');
+  // animate bars
+  setTimeout(()=>{
+    document.querySelectorAll('.lb-bar').forEach(b=>{b.style.width=b.dataset.w+'%'});
+  },200);
+  if(winner)launchConfetti();
+}
+
+/* ══ CONFETTI ══ */
+function launchConfetti(){
+  const cv=document.getElementById('confetti');
+  const cx=cv.getContext('2d');
+  cv.width=innerWidth;cv.height=innerHeight;
+  const ps=Array.from({length:130},()=>({
+    x:Math.random()*cv.width,y:Math.random()*cv.height-cv.height,
+    r:Math.random()*7+3,d:Math.random()*100+40,
+    color:`hsl(${Math.random()*60+20},88%,${52+Math.random()*18}%)`,
+    tilt:0,ta:0,ts:Math.random()*.09+.03
+  }));
+  let f=0;
+  (function draw(){
+    if(f>340){cx.clearRect(0,0,cv.width,cv.height);return;}
+    cx.clearRect(0,0,cv.width,cv.height);
+    ps.forEach(p=>{
+      p.ta+=p.ts;p.y+=Math.cos(p.d)+1.4;p.x+=Math.sin(f/p.d)*1.4;p.tilt=Math.sin(p.ta)*12;
+      if(p.y>cv.height){p.x=Math.random()*cv.width;p.y=-10;}
+      cx.beginPath();cx.lineWidth=p.r/2;cx.strokeStyle=p.color;
+      cx.moveTo(p.x+p.tilt+p.r/3,p.y);cx.lineTo(p.x+p.tilt,p.y+p.tilt+p.r/3);cx.stroke();
+    });
+    f++;requestAnimationFrame(draw);
+  })();
+}
+
+/* ══ RESET ══ */
+function fullReset(){players=[];show('screen-intro');}
+</script>
+</body>
+</html>
